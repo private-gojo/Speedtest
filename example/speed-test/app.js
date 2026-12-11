@@ -4,182 +4,207 @@ const $ = id => document.getElementById(id);
 const engine = new SpeedTest({ autoStart: false, logAimApiUrl: null });
 const startButton = $('start-button');
 const pauseButton = $('pause-button');
-const statusText = $('test-status');
+let completedAt = null;
 
 const coloLocations = {
-  ATL: ['Atlanta', 'United States', 84, 45],
-  BOM: ['Mumbai', 'India', 69, 59],
-  CDG: ['Paris', 'France', 48, 36],
-  DEL: ['New Delhi', 'India', 68, 53],
-  DFW: ['Dallas', 'United States', 24, 43],
-  DXB: ['Dubai', 'United Arab Emirates', 61, 51],
-  FRA: ['Frankfurt', 'Germany', 52, 34],
-  HKG: ['Hong Kong', 'Hong Kong', 79, 56],
-  ICN: ['Seoul', 'South Korea', 84, 40],
-  IAD: ['Ashburn', 'United States', 84, 38],
-  JFK: ['New York', 'United States', 86, 39],
-  KIX: ['Osaka', 'Japan', 87, 44],
-  LAX: ['Los Angeles', 'United States', 17, 43],
-  LHR: ['London', 'United Kingdom', 47, 34],
-  MNL: ['Manila', 'Philippines', 81, 59],
-  NRT: ['Tokyo', 'Japan', 88, 42],
-  ORD: ['Chicago', 'United States', 77, 39],
-  SIN: ['Singapore', 'Singapore', 76, 66],
-  SYD: ['Sydney', 'Australia', 91, 83],
-  TYO: ['Tokyo', 'Japan', 88, 42]
+  ATL: { name: 'Atlanta, United States', lat: 33.749, lon: -84.388 },
+  BOM: { name: 'Mumbai, India', lat: 19.076, lon: 72.878 },
+  CDG: { name: 'Paris, France', lat: 48.857, lon: 2.352 },
+  DEL: { name: 'New Delhi, India', lat: 28.614, lon: 77.209 },
+  DFW: { name: 'Dallas, United States', lat: 32.777, lon: -96.797 },
+  DXB: { name: 'Dubai, United Arab Emirates', lat: 25.204, lon: 55.271 },
+  FRA: { name: 'Frankfurt, Germany', lat: 50.11, lon: 8.682 },
+  HKG: { name: 'Hong Kong, Hong Kong', lat: 22.319, lon: 114.169 },
+  ICN: { name: 'Seoul, South Korea', lat: 37.566, lon: 126.978 },
+  IAD: { name: 'Ashburn, United States', lat: 39.043, lon: -77.487 },
+  JFK: { name: 'New York, United States', lat: 40.713, lon: -74.006 },
+  KIX: { name: 'Osaka, Japan', lat: 34.693, lon: 135.502 },
+  LAX: { name: 'Los Angeles, United States', lat: 34.052, lon: -118.244 },
+  LHR: { name: 'London, United Kingdom', lat: 51.507, lon: -.128 },
+  MNL: { name: 'Manila, Philippines', lat: 14.599, lon: 120.984 },
+  NRT: { name: 'Tokyo, Japan', lat: 35.676, lon: 139.65 },
+  ORD: { name: 'Chicago, United States', lat: 41.878, lon: -87.63 },
+  SIN: { name: 'Singapore, Singapore', lat: 1.352, lon: 103.82 },
+  SYD: { name: 'Sydney, Australia', lat: -33.869, lon: 151.209 },
+  TYO: { name: 'Tokyo, Japan', lat: 35.676, lon: 139.65 }
 };
 
-const formatSpeed = bps => Number.isFinite(bps) ? (bps / 1e6).toFixed(1) : '—';
-const formatMs = value => Number.isFinite(value) ? value.toFixed(0) : '—';
+const fmt = (n, digits = 1) => Number.isFinite(n) ? n.toFixed(digits) : '-';
+const mbps = bps => Number.isFinite(bps) ? bps / 1e6 : undefined;
+const byteLabel = bytes => bytes >= 1e6 ? (bytes / 1e6) + 'MB' : (bytes / 1e3) + 'kB';
+const phaseNames = { latency: 'Measuring latency', download: 'Measuring download', upload: 'Measuring upload', packetLoss: 'Measuring packet loss' };
 
-function setGauge(direction, bps) {
-  const value = Number.isFinite(bps) ? bps / 1e6 : 0;
-  const max = 1000;
-  const progress = Math.min(value / max, 1);
-  const gauge = $(`${direction}-gauge`);
-  gauge.style.setProperty('--value', String(progress));
-  gauge.querySelector('.gauge-progress').style.strokeDashoffset = String(283 * (1 - progress));
-  $(`${direction}-value`).textContent = formatSpeed(bps);
+function drawGraph(id, points, color) {
+  const svg = $(id);
+  if (!points.length) {
+    svg.innerHTML = '';
+    return;
+  }
+  const values = points.map(p => mbps(p.bps)).filter(Number.isFinite);
+  if (!values.length) return;
+  const max = Math.max(...values, 1) * 1.12;
+  const coords = values.map((v, i) => [i / Math.max(values.length - 1, 1) * 600, 108 - v / max * 100]);
+  const line = coords.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const area = line + ' L600 120 L0 120 Z';
+  const sorted = [...values].sort((a, b) => a - b);
+  const p90 = sorted[Math.floor((sorted.length - 1) * .9)];
+  const y90 = 108 - p90 / max * 100;
+  svg.innerHTML = '<path class="chart-area" d="' + area + '"></path><path class="chart-p90" d="M0 ' + y90 + 'H600"></path><path class="chart-line" d="' + line + '"></path>';
 }
 
-function updateMeasurements(results) {
-  setGauge('download', results.getDownloadBandwidth());
-  setGauge('upload', results.getUploadBandwidth());
-  $('latency-value').innerHTML = `${formatMs(results.getUnloadedLatency())} <small>ms</small>`;
-  $('jitter-value').innerHTML = `${formatMs(results.getUnloadedJitter())} <small>ms</small>`;
+function renderLatencyPlot(id, points) {
+  const el = $(id);
+  if (!points.length) {
+    el.innerHTML = '<span class="axis-label">ms</span><span class="empty-plot">Waiting for measurements</span>';
+    return;
+  }
+  const max = Math.max(...points, 1);
+  el.innerHTML = '<span class="axis-label">ms</span><div class="latency-points">' +
+    points.map(v => '<i title="' + fmt(v, 2) + ' ms" style="margin-top:' + (Math.max(0, 1 - v / max) * 20).toFixed(1) + 'px"></i>').join('') +
+    '</div>';
+}
 
+function renderBandwidthRows(id, points, kind) {
+  const groups = new Map();
+  for (const point of points) {
+    const key = point.bytes;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(point.bps);
+  }
+  const container = $(id);
+  if (!groups.size) {
+    container.innerHTML = '<p class="empty-list">Measurements will appear while the test runs.</p>';
+    return;
+  }
+  container.innerHTML = [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([bytes, raw]) => {
+    const vals = raw.filter(Number.isFinite).sort((a, b) => a - b);
+    const max = Math.max(...vals, 1);
+    const q = p => vals[Math.min(vals.length - 1, Math.floor((vals.length - 1) * p))] || 0;
+    const left = q(.1) / max * 90;
+    const width = Math.max(2, (q(.9) - q(.1)) / max * 90);
+    const median = q(.5) / max * 90;
+    return '<article class="measurement-row"><h3>' + byteLabel(bytes) + ' ' + kind + ' test <small>(' + vals.length + ')</small><span class="chevron">⌄</span></h3><div class="boxplot ' + kind + '"><span class="whisker" style="left:' + left + '%;width:' + Math.max(2, q(1) / max * 90 - left) + '%"></span><span class="box" style="left:' + left + '%;width:' + width + '%"></span><span class="median" style="left:' + median + '%"></span><span class="dots">' + vals.map(() => '<i></i>').join('') + '</span></div><div class="plot-scale"><span>0</span><span>' + fmt(max / 1e6, 0) + 'M</span><span>' + fmt(max / 1e6, 0) + 'M</span></div></article>';
+  }).join('');
+}
+
+function updateResults(results) {
+  const download = results.getDownloadBandwidthPoints();
+  const upload = results.getUploadBandwidthPoints();
+  $('download-value').textContent = fmt(mbps(results.getDownloadBandwidth()));
+  $('upload-value').textContent = fmt(mbps(results.getUploadBandwidth()));
+  drawGraph('download-chart', download, 'orange');
+  drawGraph('upload-chart', upload, 'purple');
+
+  $('latency-value').textContent = fmt(results.getUnloadedLatency(), 2);
+  $('jitter-value').textContent = fmt(results.getUnloadedJitter(), 2);
+  $('download-latency').textContent = fmt(results.getDownLoadedLatency(), 2);
+  $('upload-latency').textContent = fmt(results.getUpLoadedLatency(), 2);
+  $('download-jitter').textContent = fmt(results.getDownLoadedJitter(), 2);
+  $('upload-jitter').textContent = fmt(results.getUpLoadedJitter(), 2);
   const loss = results.getPacketLoss();
-  if (Number.isFinite(loss)) {
-    $('packet-loss-value').innerHTML = `${(loss * 100).toFixed(2)} <small>%</small>`;
-    $('packet-loss-note').textContent = 'Measured';
-  } else {
-    $('packet-loss-value').innerHTML = '— <small>%</small>';
-    $('packet-loss-note').textContent = 'Not measured';
-  }
+  $('packet-loss-value').textContent = Number.isFinite(loss) ? fmt(loss * 100, 2) : '-';
+
+  const latencyPoints = results.getUnloadedLatencyPoints();
+  $('latency-count').textContent = '(' + latencyPoints.length + '/20)';
+  renderLatencyPlot('latency-plot', latencyPoints);
+  renderLatencyPlot('download-latency-plot', results.getDownLoadedLatencyPoints());
+  renderLatencyPlot('upload-latency-plot', results.getUpLoadedLatencyPoints());
+  renderBandwidthRows('download-measurements', download, 'download');
+  renderBandwidthRows('upload-measurements', upload, 'upload');
 }
 
-function updateScores(scores) {
-  const labels = { streaming: 'Streaming', gaming: 'Gaming', rtc: 'Video Calls' };
-  for (const key of Object.keys(labels)) {
+function updateScores(results) {
+  const scores = results.getScores();
+  for (const [key, id] of [['streaming', 'streaming-score'], ['gaming', 'gaming-score'], ['rtc', 'rtc-score']]) {
     const score = scores[key];
-    $(`${key}-score`).textContent = score ? String(score.points) : '—';
-    const classification = $(`${key}-class`);
-    classification.textContent = score ? score.classificationName : 'Pending';
-    classification.className = `score-class ${score ? score.classificationName : ''}`;
+    $(id).textContent = score ? score.classificationName : 'Pending';
   }
 }
 
-function setStatus(text) {
-  statusText.textContent = text;
+function setState(text) {
+  $('test-status').textContent = text;
 }
 
-engine.onResultsChange = () => {
-  updateMeasurements(engine.results);
-};
+engine.onResultsChange = () => updateResults(engine.results);
+engine.onPhaseChange = ({ measurement }) => setState(phaseNames[measurement.type] || 'Measuring connection');
 engine.onRunningChange = running => {
-  startButton.disabled = running;
-  startButton.innerHTML = running ? 'Testing…' : engine.isFinished ? '↻ Test again' : '▶ Start';
-  pauseButton.hidden = !running;
-  if (running) setStatus('Measuring your connection…');
-};
-engine.onPhaseChange = ({ measurement }) => {
-  const names = { latency: 'Measuring latency', download: 'Measuring download', upload: 'Measuring upload', packetLoss: 'Measuring packet loss' };
-  setStatus(names[measurement.type] || 'Measuring connection quality…');
+  pauseButton.disabled = !running;
+  pauseButton.textContent = running ? 'Ⅱ Pause' : '▶ Resume';
+  if (running) setState('Testing…');
+  else if (!engine.isFinished) setState('Paused');
 };
 engine.onFinish = results => {
-  updateMeasurements(results);
-  updateScores(results.getScores());
-  setStatus('Test complete');
-  startButton.disabled = false;
-  startButton.innerHTML = '↻ Test again';
-  pauseButton.hidden = true;
+  updateResults(results);
+  updateScores(results);
+  completedAt = new Date();
+  $('measured-at').textContent = 'Measured at ' + completedAt.toLocaleTimeString();
+  setState('Complete');
+  pauseButton.disabled = true;
+  pauseButton.textContent = 'Ⅱ Pause';
 };
 engine.onError = message => {
-  setStatus('Measurement issue: ' + message);
+  setState('Measurement issue: ' + message);
 };
 
 startButton.addEventListener('click', () => {
   if (engine.isFinished) {
-    updateScores({});
-    updateMeasurements({ getDownloadBandwidth: () => undefined, getUploadBandwidth: () => undefined, getUnloadedLatency: () => undefined, getUnloadedJitter: () => undefined, getPacketLoss: () => undefined });
     engine.restart();
+    $('measured-at').textContent = '';
+    setState('Starting test…');
   } else {
     engine.play();
   }
 });
 pauseButton.addEventListener('click', () => {
-  engine.pause();
-  pauseButton.hidden = true;
-  startButton.disabled = false;
-  startButton.textContent = '▶ Resume';
-  setStatus('Test paused');
+  if (engine.isRunning) engine.pause();
+  else if (!engine.isFinished) engine.play();
 });
-startButton.addEventListener('click', () => {
-  if (!engine.isRunning && !engine.isFinished && !pauseButton.hidden) {
-    engine.play();
+$('copy-button').addEventListener('click', async () => {
+  const summary = engine.results.getSummary();
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(summary, null, 2));
+    setState('Results copied');
+  } catch {
+    setState('Copy unavailable in this browser');
   }
 });
+
+function project(lat, lon) {
+  return { x: (lon + 180) / 360 * 600, y: (90 - lat) / 180 * 300 };
+}
 
 async function loadConnectionInfo() {
   try {
     const response = await fetch('https://speed.cloudflare.com/meta', { cache: 'no-store' });
-    if (!response.ok) throw new Error(`Metadata request failed: HTTP ${response.status}`);
+    if (!response.ok) throw new Error('Metadata HTTP ' + response.status);
     const meta = await response.json();
-
     const ip = typeof meta.clientIp === 'string' ? meta.clientIp : '';
-    const isV6 = ip.includes(':');
-    $('connection-type').textContent = ip ? (isV6 ? 'IPv6' : 'IPv4') : 'Unavailable';
-
     const asn = Number(meta.asn);
-    const network = meta.asOrganization || '';
-    $('network-name').textContent = network && Number.isFinite(asn) && asn > 0
-      ? `${network} (AS${asn})`
-      : network || (Number.isFinite(asn) && asn > 0 ? `AS${asn}` : 'Unavailable');
-    if (Number.isFinite(asn) && asn > 0) {
-      $('network-name').innerHTML = '';
-      const label = document.createElement('span');
-      label.textContent = network ? `${network} (AS${asn})` : `AS${asn}`;
-      const link = document.createElement('a');
-      link.href = `https://radar.cloudflare.com/quality/as${asn}`;
-      link.target = '_blank';
-      link.rel = 'noreferrer';
-      link.textContent = label.textContent;
-      $('network-name').append(link);
-    }
+    const org = typeof meta.asOrganization === 'string' ? meta.asOrganization : '';
+    const colo = typeof meta.colo === 'string' ? meta.colo.toUpperCase() : '';
+    const edge = coloLocations[colo];
 
-    if (ip) {
-      const ipLink = $('ip-address');
-      ipLink.textContent = ip;
-      ipLink.href = `https://radar.cloudflare.com/ip/${encodeURIComponent(ip)}`;
-    } else {
-      $('ip-address').textContent = 'Unavailable';
-      $('ip-address').removeAttribute('href');
-    }
+    $('connection-type').textContent = ip.includes(':') ? 'IPv6' : ip ? 'IPv4' : 'Unavailable';
+    $('ip-address').textContent = ip || 'Unavailable';
+    $('network-name').textContent = org && Number.isFinite(asn) && asn > 0 ? org + ' (AS' + asn + ')' : org || (asn > 0 ? 'AS' + asn : 'Unavailable');
+    $('server-location').textContent = edge ? edge.name + ' (' + colo + ')' : colo || 'Unavailable';
 
-    const colo = String(meta.colo || '').toUpperCase();
-    const location = coloLocations[colo];
-    const locationText = location ? `${location[0]}, ${location[1]} (${colo})` : (colo || 'Unavailable');
-    $('server-location').textContent = locationText;
-    $('map-caption').textContent = locationText;
-    if (location) {
-      $('map-point').style.display = 'block';
-      $('map-halo').style.display = 'block';
-      $('map-point').setAttribute('cx', String(location[2] * 6));
-      $('map-point').setAttribute('cy', String(location[3] * 3));
-      $('map-halo').setAttribute('cx', String(location[2] * 6));
-      $('map-halo').setAttribute('cy', String(location[3] * 3));
-    } else {
-      $('map-point').style.display = 'none';
-      $('map-halo').style.display = 'none';
+    const userLat = Number(meta.latitude);
+    const userLon = Number(meta.longitude);
+    if (edge && Number.isFinite(userLat) && Number.isFinite(userLon)) {
+      const user = project(userLat, userLon);
+      const server = project(edge.lat, edge.lon);
+      $('user-marker').setAttribute('cx', user.x);
+      $('user-marker').setAttribute('cy', user.y);
+      $('edge-marker').setAttribute('cx', server.x);
+      $('edge-marker').setAttribute('cy', server.y);
+      $('route-line').setAttribute('d', 'M' + user.x + ' ' + user.y + ' Q' + ((user.x + server.x) / 2) + ' ' + (Math.min(user.y, server.y) - 55) + ' ' + server.x + ' ' + server.y);
     }
   } catch (error) {
     $('connection-type').textContent = 'Unavailable';
-    $('server-location').textContent = 'Unavailable';
-    $('network-name').textContent = 'Unavailable';
     $('ip-address').textContent = 'Unavailable';
-    $('ip-address').removeAttribute('href');
-    $('map-caption').textContent = 'Location unavailable';
-    setStatus('Connection details could not be loaded');
+    $('network-name').textContent = 'Unavailable';
+    $('server-location').textContent = 'Unavailable';
     console.error(error);
   }
 }
