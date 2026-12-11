@@ -132,3 +132,7 @@ footer a{color:#b7bfcc}
 @media(prefers-reduced-motion:reduce){
  .phase-chevron-run i{animation:none!important;transform:none!important}
 }
+
+.score-stars{display:inline-block;color:#f5bd45;letter-spacing:1px;font-size:13px;white-space:nowrap}
+.score-stars .empty-stars{color:#505866}
+.score-label{font-size:10px;color:#aab2c0;text-transform:capitalize;margin-left:5px}
