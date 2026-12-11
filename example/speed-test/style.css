@@ -111,7 +111,7 @@ footer a{color:#b7bfcc}
 
 
 /* Network quality score icons and AIM stars */
-.brand img{display:block;width:45.5px;height:28px;object-fit:contain}
+.brand img{display:block;width:45.5px;height:28px;object-fit:contain;filter:brightness(0) saturate(100%) invert(56%) sepia(89%) saturate(1163%) hue-rotate(347deg) brightness(99%) contrast(93%)}
 .quality-row{list-style:none;margin:0;padding:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border:1px solid var(--line);border-radius:8px}
 .quality-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;min-width:0;padding-left:48px}
 .quality-identity{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:#e8eaf0;white-space:nowrap}
