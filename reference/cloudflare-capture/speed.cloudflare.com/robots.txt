@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /__down
+Disallow: /__up
+Disallow: /__log
+Disallow: /__results
+Disallow: /__errors
+Disallow: /__preview
+Disallow: /__preview_card
+
+Sitemap: https://speed.cloudflare.com/sitemap.xml
