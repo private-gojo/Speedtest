@@ -162,10 +162,15 @@ async function loadConnectionInfo() {
     $('server-location').textContent = locationText;
     $('map-caption').textContent = locationText;
     if (location) {
+      $('map-point').style.display = 'block';
+      $('map-halo').style.display = 'block';
       $('map-point').setAttribute('cx', String(location[2] * 6));
       $('map-point').setAttribute('cy', String(location[3] * 3));
       $('map-halo').setAttribute('cx', String(location[2] * 6));
       $('map-halo').setAttribute('cy', String(location[3] * 3));
+    } else {
+      $('map-point').style.display = 'none';
+      $('map-halo').style.display = 'none';
     }
   } catch (error) {
     $('connection-type').textContent = 'Unavailable';
