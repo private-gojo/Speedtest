@@ -1,7 +1,7 @@
 import SpeedTest from 'https://cdn.jsdelivr.net/npm/@cloudflare/speedtest@1.17.0/dist/speedtest.js';
 
 const $ = id => document.getElementById(id);
-const engine = new SpeedTest({ autoStart: false });
+const engine = new SpeedTest({ autoStart: false, logAimApiUrl: null });
 const startButton = $('start-button');
 const pauseButton = $('pause-button');
 const statusText = $('test-status');
