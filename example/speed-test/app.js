@@ -4,6 +4,16 @@ const $ = id => document.getElementById(id);
 const engine = new SpeedTest({ autoStart: false, logAimApiUrl: null });
 const startButton = $('start-button');
 const pauseButton = $('pause-button');
+const rabbit = $('speed-rabbit');
+const rabbitImages = {
+  idle: 'https://speed.cloudflare.com/static/img/speedrabbit-static.png',
+  running: 'https://speed.cloudflare.com/static/img/speedrabbit-animate.gif'
+};
+function setRabbitRunning(running) {
+  if (!rabbit) return;
+  const src = running ? rabbitImages.running : rabbitImages.idle;
+  if (rabbit.getAttribute('src') !== src) rabbit.src = src;
+}
 let completedAt = null;
 
 const coloLocations = {
@@ -115,13 +125,23 @@ function updateResults(results) {
 
 function updateScores(results) {
   const scores = results.getScores();
-  for (const [key, id] of [['streaming', 'streaming-score'], ['gaming', 'gaming-score'], ['rtc', 'rtc-score']]) {
+  for (const key of ['streaming', 'gaming', 'rtc']) {
     const score = scores[key];
+    const label = $(key + '-score');
+    const stars = $(key + '-stars');
+    const starIcons = stars.querySelectorAll('svg');
     if (!score) {
-      $(id).textContent = 'Pending';
+      label.textContent = 'Pending';
+      label.removeAttribute('data-classification');
+      stars.setAttribute('aria-label', 'Score pending');
+      starIcons.forEach(star => star.classList.remove('is-filled'));
       continue;
     }
-    $(id).textContent = score.classificationName;
+    const rating = Math.max(0, Math.min(4, Number(score.classificationIdx)));
+    label.textContent = score.classificationName;
+    label.dataset.classification = score.classificationName;
+    stars.setAttribute('aria-label', score.classificationName + ', ' + (rating + 1) + ' out of 5 stars');
+    starIcons.forEach((star, index) => star.classList.toggle('is-filled', index <= rating));
   }
 }
 
@@ -138,6 +158,7 @@ engine.onRunningChange = running => {
   startButton.disabled = running;
   pauseButton.disabled = !running;
   pauseButton.textContent = running ? 'Ⅱ Pause' : '▶ Resume';
+  setRabbitRunning(running);
   if (running) {
     setState('Testing…');
   } else if (!engine.isFinished) {
@@ -147,6 +168,7 @@ engine.onRunningChange = running => {
 engine.onFinish = results => {
   updateResults(results);
   updateScores(results);
+  setRabbitRunning(false);
   startButton.disabled = false;
   startButton.textContent = '↻ Retest';
   completedAt = new Date();
