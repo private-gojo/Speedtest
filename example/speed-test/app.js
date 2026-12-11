@@ -172,8 +172,39 @@ $('copy-button').addEventListener('click', async () => {
   }
 });
 
-function project(lat, lon) {
-  return { x: (lon + 180) / 360 * 600, y: (90 - lat) / 180 * 300 };
+let mapInstance;
+
+function ensureMap() {
+  if (mapInstance || !window.L || !$('map-canvas')) return;
+  mapInstance = L.map('map-canvas', { zoomControl: true, scrollWheelZoom: false, worldCopyJump: true });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(mapInstance);
+  mapInstance.setView([20, 0], 2);
+}
+
+function updateMap(user, edge) {
+  ensureMap();
+  if (!mapInstance) return;
+  const points = [];
+  if (user) {
+    L.circleMarker([user.lat, user.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#2878bd', fillOpacity: 1 })
+      .bindPopup('Your approximate location').addTo(mapInstance);
+    points.push([user.lat, user.lon]);
+  }
+  if (edge) {
+    L.circleMarker([edge.lat, edge.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#f48120', fillOpacity: 1 })
+      .bindPopup('Cloudflare server location').addTo(mapInstance);
+    points.push([edge.lat, edge.lon]);
+  }
+  if (points.length === 2) {
+    L.polyline(points, { color: '#f48120', weight: 2, dashArray: '5 6', opacity: .9 }).addTo(mapInstance);
+    mapInstance.fitBounds(L.latLngBounds(points).pad(.35), { maxZoom: 5 });
+  } else if (points.length === 1) {
+    mapInstance.setView(points[0], 4);
+  }
+  setTimeout(() => mapInstance && mapInstance.invalidateSize(), 100);
 }
 
 async function loadConnectionInfo() {
@@ -194,18 +225,8 @@ async function loadConnectionInfo() {
 
     const userLat = Number(meta.latitude);
     const userLon = Number(meta.longitude);
-    if (edge && Number.isFinite(userLat) && Number.isFinite(userLon)) {
-      $('route-line').style.display = 'block';
-      $('user-marker').style.display = 'block';
-      $('edge-marker').style.display = 'block';
-      const user = project(userLat, userLon);
-      const server = project(edge.lat, edge.lon);
-      $('user-marker').setAttribute('cx', user.x);
-      $('user-marker').setAttribute('cy', user.y);
-      $('edge-marker').setAttribute('cx', server.x);
-      $('edge-marker').setAttribute('cy', server.y);
-      $('route-line').setAttribute('d', 'M' + user.x + ' ' + user.y + ' Q' + ((user.x + server.x) / 2) + ' ' + (Math.min(user.y, server.y) - 55) + ' ' + server.x + ' ' + server.y);
-    }
+    const user = Number.isFinite(userLat) && Number.isFinite(userLon) ? { lat: userLat, lon: userLon } : null;
+    updateMap(user, edge);
   } catch (error) {
     $('connection-type').textContent = 'Unavailable';
     $('ip-address').textContent = 'Unavailable';
