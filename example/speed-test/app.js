@@ -117,7 +117,14 @@ function updateScores(results) {
   const scores = results.getScores();
   for (const [key, id] of [['streaming', 'streaming-score'], ['gaming', 'gaming-score'], ['rtc', 'rtc-score']]) {
     const score = scores[key];
-    $(id).textContent = score ? score.classificationName : 'Pending';
+    if (!score) {
+      $(id).textContent = 'Pending';
+      continue;
+    }
+    const stars = Math.max(0, Math.min(5, Number(score.classificationIdx) + 1));
+    $(id).innerHTML = '<span class="score-stars" aria-label="' + stars + ' out of 5 stars">' +
+      '★'.repeat(stars) + '<span class="empty-stars">' + '☆'.repeat(5 - stars) + '</span></span>' +
+      '<span class="score-label">' + score.classificationName + '</span>';
   }
 }
 
@@ -126,19 +133,52 @@ function setState(text) {
 }
 
 engine.onResultsChange = () => updateResults(engine.results);
-engine.onPhaseChange = ({ measurement }) => setState(phaseNames[measurement.type] || 'Measuring connection');
+function formatPayload(bytes) {
+  if (!Number.isFinite(bytes)) return '';
+  return bytes >= 1e6 ? (bytes / 1e6).toFixed(bytes % 1e6 === 0 ? 0 : 1) + ' MB' : Math.round(bytes / 1e3) + ' kB';
+}
+
+function showPhase({ measurement }) {
+  const strip = $('phase-strip');
+  const type = measurement.type;
+  strip.dataset.phase = type;
+  strip.classList.remove('is-paused');
+  const label = phaseNames[type] || 'Measuring connection';
+  let detail = '';
+  if (type === 'download' || type === 'upload') {
+    detail = label.replace('Measuring ', '') + ' · ' + formatPayload(measurement.bytes);
+  } else if (type === 'latency') {
+    detail = 'Latency · ' + (measurement.numPackets || 0) + ' packets';
+  } else if (type === 'packetLoss') {
+    detail = 'Packet loss · ' + (measurement.numPackets || 0).toLocaleString() + ' packets';
+  }
+  $('phase-label').textContent = label;
+  $('phase-detail').textContent = detail;
+  setState(label + (detail ? ' · ' + detail.split(' · ').slice(-1)[0] : ''));
+}
+
+engine.onPhaseChange = showPhase;
 engine.onRunningChange = running => {
   startButton.disabled = running;
   pauseButton.disabled = !running;
   pauseButton.textContent = running ? 'Ⅱ Pause' : '▶ Resume';
-  if (running) setState('Testing…');
-  else if (!engine.isFinished) setState('Paused');
+  if (running) {
+    setState('Testing…');
+    $('phase-strip').classList.remove('is-paused');
+  } else if (!engine.isFinished) {
+    setState('Paused');
+    $('phase-strip').classList.add('is-paused');
+  }
 };
 engine.onFinish = results => {
   updateResults(results);
   updateScores(results);
   startButton.disabled = false;
   startButton.textContent = '↻ Retest';
+  $('phase-strip').dataset.phase = 'complete';
+  $('phase-strip').classList.remove('is-paused');
+  $('phase-label').textContent = 'Test complete';
+  $('phase-detail').textContent = 'All configured measurements finished';
   completedAt = new Date();
   $('measured-at').textContent = 'Measured at ' + completedAt.toLocaleTimeString();
   setState('Complete');
@@ -152,6 +192,10 @@ engine.onError = message => {
 startButton.addEventListener('click', () => {
   if (engine.isFinished) {
     engine.restart();
+    $('phase-strip').dataset.phase = 'idle';
+    $('phase-strip').classList.remove('is-paused');
+    $('phase-label').textContent = 'Starting test';
+    $('phase-detail').textContent = 'Preparing measurements';
     $('measured-at').textContent = '';
     setState('Starting test…');
   } else {
