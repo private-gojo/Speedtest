@@ -42,7 +42,7 @@
     <div class="controls">
       <div class="actions">
         <button id="pause-button" class="quiet" type="button" disabled>Ⅱ Pause</button>
-        <button id="start-button" class="quiet" type="button">↻ Retest</button>
+        <button id="start-button" class="quiet" type="button">▶ Start</button>
         <button class="social" type="button" aria-label="Share on X" title="Share">𝕏</button>
         <button class="social" type="button" aria-label="Share on Facebook" title="Share">f</button>
         <button id="copy-button" class="social" type="button" aria-label="Copy results" title="Copy results">↓</button>
@@ -65,9 +65,9 @@
         <div class="map" id="map">
           <svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-label="World map showing connection route">
             <path class="continent" d="M42 72 77 42 126 39 165 59 190 86 172 112 144 120 131 151 104 165 88 195 65 177 54 142 35 111ZM158 180 190 190 214 225 203 267 181 285 164 247 149 210ZM244 57 276 39 316 47 333 69 359 75 374 98 355 120 323 114 308 139 278 126 265 99ZM304 148 337 132 369 146 384 174 367 205 350 238 329 270 310 236 317 203 296 178ZM380 58 421 39 476 48 514 71 548 101 530 125 494 122 473 147 442 132 421 114 397 119 378 91ZM450 185 482 169 514 185 520 210 492 230 460 218Z"/>
-            <path id="route-line" class="route-line" d="M150 130 Q300 40 450 150"/>
-            <circle id="user-marker" class="user-marker" cx="150" cy="130" r="7"/>
-            <circle id="edge-marker" class="edge-marker" cx="450" cy="150" r="7"/>
+            <path id="route-line" class="route-line" style="display:none" d="M150 130 Q300 40 450 150"/>
+            <circle id="user-marker" class="user-marker" style="display:none" cx="150" cy="130" r="7"/>
+            <circle id="edge-marker" class="edge-marker" style="display:none" cx="450" cy="150" r="7"/>
           </svg>
           <div class="map-attribution">© OpenStreetMap contributors</div>
         </div>
