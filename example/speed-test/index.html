@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0b0d12">
   <meta name="description" content="Cloudflare-style Internet speed and network quality test.">
   <title>Speed Test</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -19,7 +19,6 @@
   </header>
 
   <main>
-    <div class="rabbit-track" aria-hidden="true"><svg class="running-rabbit" viewBox="0 0 92 54"><path class="rabbit-body" d="M28 32c-3-7 2-17 13-18 8-1 15 4 17 11l9 2c5 1 8 5 7 9-1 4-6 5-11 4l-8-2c-4 7-13 9-21 5-5-2-8-6-6-11Z"/><path class="rabbit-ear" d="M38 17C29 5 30 0 35 1c7 2 10 9 10 15ZM48 15C46 2 49-2 53 2c5 6 4 11 2 15Z"/><circle cx="55" cy="23" r="1.6" fill="#fff"/><path class="rabbit-tail" d="M26 29c-5-5-12-3-12 2 0 5 8 7 13 3Z"/><path class="rabbit-leg rear" d="M39 39l-5 9M57 40l5 8"/><path class="rabbit-leg front" d="M66 37l8 7M61 38l-1 9"/></svg></div>
     <h1>Your Internet Speed</h1>
     <section class="overview" aria-label="Internet speed measurements">
       <div class="bandwidth-column">
@@ -39,6 +38,10 @@
         <article class="side-metric"><div class="metric-title">Jitter <span class="info" title="Variation in latency">ⓘ</span></div><strong id="jitter-value">-</strong><small>ms</small><div class="loaded-values"><span class="down">↓ <b id="download-jitter">-</b> ms</span><span class="up">↑ <b id="upload-jitter">-</b> ms</span></div></article>
         <article class="side-metric"><div class="metric-title">Packet Loss <span class="info" title="Percentage of packets not received">ⓘ</span></div><strong id="packet-loss-value">-</strong><small>%</small></article>
       </aside>
+      <div class="phase-strip" id="phase-strip" data-phase="idle" aria-live="polite">
+        <div class="phase-copy"><strong id="phase-label">Ready</strong><span id="phase-detail">Press Start to begin the measurements</span></div>
+        <div class="phase-chevron-run" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
     </section>
 
     <div class="controls">
