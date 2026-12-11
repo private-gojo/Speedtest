@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8fa">
+    <meta name="description" content="Measure your internet speed and connection quality.">
+    <title>Speed Test</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Speed Test home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Speed Test</span>
+        </a>
+        <a class="about-link" href="https://speed.cloudflare.com/about" target="_blank" rel="noreferrer">About</a>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">INTERNET PERFORMANCE</p>
+        <h1>Your Internet Speed</h1>
+        <p class="intro-copy">Measure your connection speed and network quality.</p>
+      </section>
+
+      <section class="test-panel" aria-label="Speed test">
+        <div class="gauges">
+          <article class="gauge-card">
+            <div class="gauge-heading"><span class="metric-icon download-icon" aria-hidden="true">↓</span><span>Download</span></div>
+            <div class="gauge" id="download-gauge" style="--value:0">
+              <svg viewBox="0 0 220 132" role="img" aria-label="Download speed gauge">
+                <path class="gauge-track" d="M 20 112 A 90 90 0 0 1 200 112"/>
+                <path class="gauge-progress download-progress" d="M 20 112 A 90 90 0 0 1 200 112"/>
+              </svg>
+              <div class="gauge-reading"><strong id="download-value">—</strong><span>Mbps</span></div>
+            </div>
+          </article>
+          <article class="gauge-card">
+            <div class="gauge-heading"><span class="metric-icon upload-icon" aria-hidden="true">↑</span><span>Upload</span></div>
+            <div class="gauge" id="upload-gauge" style="--value:0">
+              <svg viewBox="0 0 220 132" role="img" aria-label="Upload speed gauge">
+                <path class="gauge-track" d="M 20 112 A 90 90 0 0 1 200 112"/>
+                <path class="gauge-progress upload-progress" d="M 20 112 A 90 90 0 0 1 200 112"/>
+              </svg>
+              <div class="gauge-reading"><strong id="upload-value">—</strong><span>Mbps</span></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="metrics-row">
+          <div class="metric"><span class="metric-label">Latency</span><strong id="latency-value">— <small>ms</small></strong></div>
+          <div class="metric"><span class="metric-label">Jitter</span><strong id="jitter-value">— <small>ms</small></strong></div>
+          <div class="metric"><span class="metric-label">Packet Loss</span><strong id="packet-loss-value">— <small>%</small></strong><span class="metric-note" id="packet-loss-note">Not measured</span></div>
+        </div>
+
+        <div class="test-controls">
+          <p id="test-status" aria-live="polite">Ready to test your connection</p>
+          <button id="start-button" type="button"><span class="button-icon">▶</span> Start</button>
+          <button id="pause-button" class="secondary-button" type="button" hidden>Pause</button>
+        </div>
+        <p class="data-note">A speed test can use a significant amount of data. Results are measured against Cloudflare's network.</p>
+      </section>
+
+      <section class="quality-section">
+        <div class="section-heading"><div><p class="eyebrow">AGGREGATED INTERNET MEASUREMENT</p><h2>Network Quality Score</h2></div><a href="https://speed.cloudflare.com/about" target="_blank" rel="noreferrer">Learn more ↗</a></div>
+        <div class="score-grid">
+          <article class="score-card"><span class="score-name">Streaming</span><strong id="streaming-score">—</strong><span id="streaming-class" class="score-class">Pending</span></article>
+          <article class="score-card"><span class="score-name">Gaming</span><strong id="gaming-score">—</strong><span id="gaming-class" class="score-class">Pending</span></article>
+          <article class="score-card"><span class="score-name">Video Calls</span><strong id="rtc-score">—</strong><span id="rtc-class" class="score-class">Pending</span></article>
+        </div>
+      </section>
+
+      <section class="connection-section">
+        <div class="section-heading"><div><p class="eyebrow">ROUTING & NETWORK</p><h2>Your connection</h2></div></div>
+        <div class="connection-layout">
+          <div class="connection-list">
+            <article class="connection-item">
+              <span class="connection-icon" aria-hidden="true">⇄</span>
+              <div><span class="connection-label">Connected via</span><strong id="connection-type">Loading…</strong></div>
+            </article>
+            <article class="connection-item">
+              <span class="connection-icon" aria-hidden="true">⌖</span>
+              <div><span class="connection-label">Server location</span><strong id="server-location">Detecting Cloudflare location…</strong></div>
+            </article>
+            <article class="connection-item">
+              <span class="connection-icon" aria-hidden="true">▤</span>
+              <div><span class="connection-label">Your network</span><strong id="network-name">Loading…</strong></div>
+            </article>
+            <article class="connection-item">
+              <span class="connection-icon" aria-hidden="true">◎</span>
+              <div><span class="connection-label">Your IP address</span><strong><a id="ip-address" href="https://radar.cloudflare.com/" target="_blank" rel="noreferrer">Loading…</a></strong></div>
+            </article>
+          </div>
+          <div class="map-card">
+            <div class="map-grid" aria-hidden="true">
+              <svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice">
+                <path class="land" d="M42 76 75 48 122 42 153 57 174 78 163 102 142 111 132 137 108 147 94 177 70 166 61 135 43 116ZM164 174 188 184 205 214 198 245 181 269 166 237 155 205ZM255 63 280 46 313 51 327 69 351 72 365 93 350 112 321 108 310 126 282 119 270 97ZM305 139 335 129 365 142 376 166 363 196 346 225 328 251 311 226 315 198 298 173ZM382 60 421 43 471 50 508 72 536 98 524 120 490 119 472 139 443 128 424 112 399 116 382 93ZM449 178 479 165 509 180 515 203 490 220 461 213Z"/>
+                <path class="map-line" d="M0 150H600M300 0V300M0 75H600M0 225H600"/>
+                <circle id="map-point" cx="300" cy="150" r="8"/>
+                <circle id="map-halo" cx="300" cy="150" r="18"/>
+              </svg>
+            </div>
+            <div class="map-caption"><span class="map-dot"></span><span id="map-caption">Cloudflare edge location</span></div>
+          </div>
+        </div>
+      </section>
+
+      <footer><span>Speed Test</span><span>Powered by Cloudflare's Speed Test engine</span></footer>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
