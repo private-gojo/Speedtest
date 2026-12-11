@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Cloudflare-style Internet speed and network quality test.">
   <title>Speed Test</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -18,6 +19,7 @@
   </header>
 
   <main>
+    <div class="rabbit-track" aria-hidden="true"><svg class="running-rabbit" viewBox="0 0 92 54"><path class="rabbit-body" d="M28 32c-3-7 2-17 13-18 8-1 15 4 17 11l9 2c5 1 8 5 7 9-1 4-6 5-11 4l-8-2c-4 7-13 9-21 5-5-2-8-6-6-11Z"/><path class="rabbit-ear" d="M38 17C29 5 30 0 35 1c7 2 10 9 10 15ZM48 15C46 2 49-2 53 2c5 6 4 11 2 15Z"/><circle cx="55" cy="23" r="1.6" fill="#fff"/><path class="rabbit-tail" d="M26 29c-5-5-12-3-12 2 0 5 8 7 13 3Z"/><path class="rabbit-leg rear" d="M39 39l-5 9M57 40l5 8"/><path class="rabbit-leg front" d="M66 37l8 7M61 38l-1 9"/></svg></div>
     <h1>Your Internet Speed</h1>
     <section class="overview" aria-label="Internet speed measurements">
       <div class="bandwidth-column">
@@ -62,15 +64,7 @@
     <section class="details-grid">
       <article class="detail-panel server-panel">
         <h2>Server Location <span class="info" title="Cloudflare data center serving this test">ⓘ</span></h2>
-        <div class="map" id="map">
-          <svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-label="World map showing connection route">
-            <path class="continent" d="M42 72 77 42 126 39 165 59 190 86 172 112 144 120 131 151 104 165 88 195 65 177 54 142 35 111ZM158 180 190 190 214 225 203 267 181 285 164 247 149 210ZM244 57 276 39 316 47 333 69 359 75 374 98 355 120 323 114 308 139 278 126 265 99ZM304 148 337 132 369 146 384 174 367 205 350 238 329 270 310 236 317 203 296 178ZM380 58 421 39 476 48 514 71 548 101 530 125 494 122 473 147 442 132 421 114 397 119 378 91ZM450 185 482 169 514 185 520 210 492 230 460 218Z"/>
-            <path id="route-line" class="route-line" style="display:none" d="M150 130 Q300 40 450 150"/>
-            <circle id="user-marker" class="user-marker" style="display:none" cx="150" cy="130" r="7"/>
-            <circle id="edge-marker" class="edge-marker" style="display:none" cx="450" cy="150" r="7"/>
-          </svg>
-          <div class="map-attribution">© OpenStreetMap contributors</div>
-        </div>
+        <div class="map" id="map" role="img" aria-label="Map showing your approximate location and Cloudflare server location"><div id="map-canvas"></div><div class="map-attribution">© OpenStreetMap contributors</div></div>
         <div class="server-facts">
           <div><span class="fact-icon">⌁</span><span>Connected via <b id="connection-type">Detecting…</b></span></div>
           <div><span class="fact-icon">⌖</span><span>Server location <b id="server-location">Detecting…</b></span></div>
@@ -115,6 +109,7 @@
     </section>
   </main>
   <footer><a href="./">Home</a><a href="https://speed.cloudflare.com/about">About</a><a href="https://www.cloudflare.com/privacypolicy/">Privacy Policy</a><a href="https://www.cloudflare.com/terms/">Terms of Use</a><span>© 2026 Cloudflare, Inc.</span></footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
