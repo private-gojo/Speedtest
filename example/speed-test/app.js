@@ -102,10 +102,10 @@ function updateResults(results) {
   $('download-jitter').textContent = fmt(results.getDownLoadedJitter(), 2);
   $('upload-jitter').textContent = fmt(results.getUpLoadedJitter(), 2);
   const loss = results.getPacketLoss();
-  $('packet-loss-value').textContent = Number.isFinite(loss) ? fmt(loss * 100, 2) : '-';
+  $('packet-loss-value').textContent = Number.isFinite(loss) ? fmt(loss * 100, 2) : 'Not measured';
 
   const latencyPoints = results.getUnloadedLatencyPoints();
-  $('latency-count').textContent = '(' + latencyPoints.length + '/20)';
+  $('latency-count').textContent = '(' + latencyPoints.length + ' samples)';
   renderLatencyPlot('latency-plot', latencyPoints);
   renderLatencyPlot('download-latency-plot', results.getDownLoadedLatencyPoints());
   renderLatencyPlot('upload-latency-plot', results.getUpLoadedLatencyPoints());
@@ -173,6 +173,7 @@ $('copy-button').addEventListener('click', async () => {
 });
 
 let mapInstance;
+let mapMarkers;
 
 function ensureMap() {
   if (mapInstance || !window.L || !$('map-canvas')) return;
@@ -181,25 +182,27 @@ function ensureMap() {
     maxZoom: 18,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(mapInstance);
+  mapMarkers = L.layerGroup().addTo(mapInstance);
   mapInstance.setView([20, 0], 2);
 }
 
 function updateMap(user, edge) {
   ensureMap();
   if (!mapInstance) return;
+  mapMarkers.clearLayers();
   const points = [];
   if (user) {
     L.circleMarker([user.lat, user.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#2878bd', fillOpacity: 1 })
-      .bindPopup('Your approximate location').addTo(mapInstance);
+      .bindPopup('Your approximate location').addTo(mapMarkers);
     points.push([user.lat, user.lon]);
   }
   if (edge) {
     L.circleMarker([edge.lat, edge.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#f48120', fillOpacity: 1 })
-      .bindPopup('Cloudflare server location').addTo(mapInstance);
+      .bindPopup('Cloudflare server location').addTo(mapMarkers);
     points.push([edge.lat, edge.lon]);
   }
   if (points.length === 2) {
-    L.polyline(points, { color: '#f48120', weight: 2, dashArray: '5 6', opacity: .9 }).addTo(mapInstance);
+    L.polyline(points, { color: '#f48120', weight: 2, dashArray: '5 6', opacity: .9 }).addTo(mapMarkers);
     mapInstance.fitBounds(L.latLngBounds(points).pad(.35), { maxZoom: 5 });
   } else if (points.length === 1) {
     mapInstance.setView(points[0], 4);
@@ -218,7 +221,7 @@ async function loadConnectionInfo() {
     const colo = typeof meta.colo === 'string' ? meta.colo.toUpperCase() : '';
     const edge = coloLocations[colo];
 
-    $('connection-type').textContent = ip.includes(':') ? 'IPv6' : ip ? 'IPv4' : 'Unavailable';
+    $('ip-version').textContent = ip.includes(':') ? 'IPv6' : ip ? 'IPv4' : 'Unavailable';
     $('ip-address').textContent = ip || 'Unavailable';
     $('network-name').textContent = org && Number.isFinite(asn) && asn > 0 ? org + ' (AS' + asn + ')' : org || (asn > 0 ? 'AS' + asn : 'Unavailable');
     $('server-location').textContent = edge ? edge.name + ' (' + colo + ')' : colo || 'Unavailable';
@@ -228,7 +231,7 @@ async function loadConnectionInfo() {
     const user = Number.isFinite(userLat) && Number.isFinite(userLon) ? { lat: userLat, lon: userLon } : null;
     updateMap(user, edge);
   } catch (error) {
-    $('connection-type').textContent = 'Unavailable';
+    $('ip-version').textContent = 'Unavailable';
     $('ip-address').textContent = 'Unavailable';
     $('network-name').textContent = 'Unavailable';
     $('server-location').textContent = 'Unavailable';
