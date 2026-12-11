@@ -252,7 +252,7 @@ async function loadConnectionInfo() {
 
     const traceText = await traceResponse.text();
     const trace = Object.fromEntries(
-      traceText.trim().split(/\\r?\\n/).map(line => {
+      traceText.trim().split(/\r?\n/).map(line => {
         const separator = line.indexOf('=');
         return separator < 0 ? null : [line.slice(0, separator), line.slice(separator + 1)];
       }).filter(Boolean)
