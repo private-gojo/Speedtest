@@ -128,6 +128,7 @@ function setState(text) {
 engine.onResultsChange = () => updateResults(engine.results);
 engine.onPhaseChange = ({ measurement }) => setState(phaseNames[measurement.type] || 'Measuring connection');
 engine.onRunningChange = running => {
+  startButton.disabled = running;
   pauseButton.disabled = !running;
   pauseButton.textContent = running ? 'Ⅱ Pause' : '▶ Resume';
   if (running) setState('Testing…');
@@ -136,6 +137,8 @@ engine.onRunningChange = running => {
 engine.onFinish = results => {
   updateResults(results);
   updateScores(results);
+  startButton.disabled = false;
+  startButton.textContent = '↻ Retest';
   completedAt = new Date();
   $('measured-at').textContent = 'Measured at ' + completedAt.toLocaleTimeString();
   setState('Complete');
@@ -192,6 +195,9 @@ async function loadConnectionInfo() {
     const userLat = Number(meta.latitude);
     const userLon = Number(meta.longitude);
     if (edge && Number.isFinite(userLat) && Number.isFinite(userLon)) {
+      $('route-line').style.display = 'block';
+      $('user-marker').style.display = 'block';
+      $('edge-marker').style.display = 'block';
       const user = project(userLat, userLon);
       const server = project(edge.lat, edge.lon);
       $('user-marker').setAttribute('cx', user.x);
