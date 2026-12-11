@@ -244,13 +244,33 @@ function updateMap(user, edge) {
 
 async function loadConnectionInfo() {
   try {
-    const response = await fetch('https://speed.cloudflare.com/meta', { cache: 'no-store' });
-    if (!response.ok) throw new Error('Metadata HTTP ' + response.status);
-    const meta = await response.json();
-    const ip = typeof meta.clientIp === 'string' ? meta.clientIp : '';
+    const [traceResponse, metaResponse] = await Promise.all([
+      fetch('https://speed.cloudflare.com/cdn-cgi/trace', { cache: 'no-store' }),
+      fetch('https://speed.cloudflare.com/meta', { cache: 'no-store' }).catch(() => null)
+    ]);
+    if (!traceResponse.ok) throw new Error('Trace HTTP ' + traceResponse.status);
+
+    const traceText = await traceResponse.text();
+    const trace = Object.fromEntries(
+      traceText.trim().split(/\\r?\\n/).map(line => {
+        const separator = line.indexOf('=');
+        return separator < 0 ? null : [line.slice(0, separator), line.slice(separator + 1)];
+      }).filter(Boolean)
+    );
+
+    let meta = {};
+    if (metaResponse?.ok) {
+      try {
+        meta = await metaResponse.json();
+      } catch {
+        meta = {};
+      }
+    }
+
+    const ip = trace.ip || (typeof meta.clientIp === 'string' ? meta.clientIp : '');
     const asn = Number(meta.asn);
     const org = typeof meta.asOrganization === 'string' ? meta.asOrganization : '';
-    const colo = typeof meta.colo === 'string' ? meta.colo.toUpperCase() : '';
+    const colo = typeof trace.colo === 'string' ? trace.colo.toUpperCase() : '';
     const edge = coloLocations[colo];
 
     $('ip-version').textContent = ip.includes(':') ? 'IPv6' : ip ? 'IPv4' : 'Unavailable';
