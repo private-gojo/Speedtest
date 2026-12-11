@@ -39,3 +39,96 @@ footer{border-top:1px solid #ddd;padding:17px max(24px,calc((100% - 1320px)/2));
 .leaflet-control-zoom a{color:#333!important}
 .leaflet-popup-content{font-size:11px}
 @media(prefers-reduced-motion:reduce){.running-rabbit,.rabbit-leg{animation:none}.running-rabbit{left:calc(50% - 29px)}}
+
+
+/* Dark Cloudflare-style test surface */
+:root{
+ color-scheme:dark;
+ color:#f3f4f6;
+ background:#0b0d12;
+ --orange:#f48120;
+ --purple:#a855f7;
+ --line:#292d36;
+ --muted:#9298a5;
+}
+body{background:#0b0d12;color:#f3f4f6}
+a{color:#9cc7ff}
+.site-header{background:#0b0d12;border-color:#292d36}
+.brand,.about{color:#f3f4f6}
+.brand svg{fill:#f48120}
+main{color:#f3f4f6}
+h1{color:#f7f7f8}
+.overview{border-color:#292d36}
+.metric-title,.quality h2,.detail-panel h2,.privacy h2{color:#e8eaf0}
+.info{color:#9298a5}
+.big-value strong,.side-metric>strong{color:#f7f7f8}
+.chart-wrap{border-color:#292d36}
+.chart-p90{stroke:#737b8b}
+.side-metric{padding:10px 12px;background:#12151d;border:1px solid #292d36;border-radius:8px}
+.loaded-values b{color:#d8dce5}
+.controls,.quality{border-color:#292d36}
+.quiet{background:#171b24;color:#e7eaf0;border-color:#343a47}
+.quiet:disabled{opacity:.38}
+.social{background:#202633;color:#e7eaf0}
+.social:nth-of-type(4){background:#202633}
+.test-state{color:#9aa1af}
+.quality-row>div{border-color:#303542}
+.quality-row span{color:#aeb4c0}
+.quality-row strong{color:#f0f2f6}
+.detail-panel{background:#11141b;border-color:#2b303b}
+.map{border-color:#303542;background:#171b24}
+.server-facts{color:#aeb4c0}
+.server-facts b{color:#e8eaf0}
+.measurement-card,.measurement-row{background:#151922;border-color:#303542}
+.measurement-card h3,.measurement-row h3{color:#e4e7ed}
+.measurement-card h3 span:not(.chevron),.measurement-row h3 small{color:#9299a7}
+.plot{border-color:#35b879}
+.axis-label,.empty-plot,.plot-scale{color:#858d9b}
+.latency-points i{background:#62b7e8}
+.boxplot{background:linear-gradient(to right,transparent 24.8%,#303542 25%,transparent 25.2%,transparent 49.8%,#303542 50%,transparent 50.2%,transparent 74.8%,#303542 75%,transparent 75.2%)}
+.privacy{border-color:#292d36}
+.privacy p{color:#a6adba}
+footer{background:#0b0d12;border-color:#292d36;color:#9298a5}
+footer a{color:#b7bfcc}
+.phase-strip{
+ grid-column:1/-1;min-width:0;display:flex;align-items:center;justify-content:space-between;
+ gap:20px;padding:13px 15px;background:#11151d;border:1px solid #303644;border-radius:9px;
+ overflow:hidden;
+}
+.phase-copy{display:flex;flex-direction:column;gap:4px;min-width:140px}
+.phase-copy strong{font-size:13px;font-weight:650;color:#f3f4f6}
+.phase-copy span{font-size:11px;color:#9ca4b2}
+.phase-chevron-run{display:flex;align-items:center;gap:2px;overflow:hidden;flex:1;justify-content:flex-end}
+.phase-chevron-run i{
+ width:10px;height:17px;flex:0 0 10px;display:block;
+ background:linear-gradient(180deg,#ff8a24 0%,#ffbf43 20%,#a7c94b 40%,#3cc7a0 60%,#45a5e8 80%,#a56bea 100%);
+ clip-path:polygon(0 0,48% 50%,0 100%,38% 100%,100% 50%,38% 0);
+ opacity:.22;transform:translateX(-5px);
+}
+.phase-strip[data-phase="download"] .phase-chevron-run i,
+.phase-strip[data-phase="upload"] .phase-chevron-run i,
+.phase-strip[data-phase="latency"] .phase-chevron-run i,
+.phase-strip[data-phase="packetLoss"] .phase-chevron-run i{
+ animation:phase-chevron .85s linear infinite;opacity:.95;
+}
+.phase-chevron-run i:nth-child(2n){animation-delay:.08s}
+.phase-chevron-run i:nth-child(3n){animation-delay:.16s}
+.phase-chevron-run i:nth-child(4n){animation-delay:.24s}
+.phase-strip.is-paused .phase-chevron-run i{animation-play-state:paused;opacity:.35}
+.phase-strip[data-phase="complete"] .phase-chevron-run i{opacity:.9;transform:none}
+@keyframes phase-chevron{to{transform:translateX(5px);opacity:.45}}
+@media(max-width:760px){
+ .phase-strip{gap:10px;padding:11px 10px}
+ .phase-copy{min-width:116px}
+ .phase-copy strong{font-size:12px}
+ .phase-copy span{font-size:10px}
+ .phase-chevron-run{gap:0}
+ .phase-chevron-run i{width:8px;flex-basis:8px;height:14px}
+}
+@media(max-width:390px){
+ .phase-strip{align-items:flex-start;flex-direction:column}
+ .phase-chevron-run{width:100%;justify-content:flex-start}
+}
+@media(prefers-reduced-motion:reduce){
+ .phase-chevron-run i{animation:none!important;transform:none!important}
+}
