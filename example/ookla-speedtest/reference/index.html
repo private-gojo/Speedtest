@@ -6,7 +6,7 @@
 (function () {
   var originalOpen = XMLHttpRequest.prototype.open;
   var originalFetch = window.fetch;
-  var testPaths = ["/download", "/upload", "/upload-stats", "/getip", "/capabilities", "/ping"];
+  var testPaths = ["/download", "/upload", "/upload-stats", "/hello", "/getip", "/capabilities", "/ping"];
 
   function report(kind, method, url) {
     try {

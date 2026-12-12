@@ -215,7 +215,7 @@ class Handler(SimpleHTTPRequestHandler):
 
         host, port = match.groups()
         length = int(self.headers.get("Content-Length", "0"))
-        if length <= 0 or length > 2 * 1024 * 1024:
+        if length <= 0 or length > 64 * 1024 * 1024:
             self.send_error(400, "Invalid upload body length")
             return
 
