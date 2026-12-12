@@ -141,6 +141,38 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlsplit(self.path)
+        if parsed.path == "/__debug":
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 2048:
+                self.send_error(400, "Invalid diagnostic event")
+                return
+            try:
+                event = json.loads(self.rfile.read(length))
+                kind = event.get("kind")
+                method = event.get("method")
+                host = event.get("host")
+                path = event.get("path")
+                if (
+                    kind not in {"xhr", "fetch"}
+                    or method not in {"GET", "POST", "HEAD", "OPTIONS"}
+                    or not isinstance(host, str)
+                    or not isinstance(path, str)
+                    or len(host) > 255
+                    or path not in {
+                        "/download", "/upload", "/upload-stats",
+                        "/getip", "/capabilities", "/ping",
+                    }
+                ):
+                    raise ValueError("invalid fields")
+            except (ValueError, TypeError, AttributeError):
+                self.send_error(400, "Invalid diagnostic event")
+                return
+            self.send_response(204)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            print(f"DIAG: {kind.upper()} {method} {host}{path}")
+            return
+
         match = re.fullmatch(r"/__ookla/([^/]+)/([0-9]+)/upload", parsed.path)
         if not match:
             self.send_error(404)
