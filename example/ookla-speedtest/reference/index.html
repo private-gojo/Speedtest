@@ -79,7 +79,7 @@
           var originalSend = sock.send;
           sock.send = function (data) {
             if (typeof data === "string") {
-              var match = data.match(/^\\s*([A-Z_]+)/);
+              var match = data.match(/^\s*([A-Z_]+)/);
               if (match && commands.indexOf(match[1]) === -1) commands.push(match[1]);
             }
             return originalSend.apply(this, arguments);
