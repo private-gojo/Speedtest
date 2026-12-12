@@ -47,7 +47,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(502, f"Ookla upstream error: {exc}")
             return
 
-        self.send_response(response.status)
+        status = getattr(response, "status", getattr(response, "code", 502))
+        self.send_response(status)
         for key in (
             "Content-Type",
             "Content-Length",
@@ -64,8 +65,9 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
 
         try:
+            reader = getattr(response, "read1", response.read)
             while True:
-                chunk = response.read(CHUNK_SIZE)
+                chunk = reader(CHUNK_SIZE)
                 if not chunk:
                     break
                 self.wfile.write(chunk)
@@ -75,7 +77,7 @@ class Handler(SimpleHTTPRequestHandler):
         finally:
             response.close()
 
-        print(f"PROXY: {method} {host}:{port}{path} -> {response.status}")
+        print(f"PROXY: {method} {host}:{port}{path} -> {status}")
 
     def do_GET(self):
         parsed = urlsplit(self.path)
@@ -108,15 +110,16 @@ class Handler(SimpleHTTPRequestHandler):
                 except (ValueError, TypeError, AttributeError):
                     pass
 
-            self.send_response(response.status)
-            for key in ("Content-Type", "Cache-Control", "X-CORS-Token"):
+            status = getattr(response, "status", getattr(response, "code", 502))
+            self.send_response(status)
+            for key in ("Content-Type", "Cache-Control", "X-CORS-Token"): 
                 value = response.headers.get(key)
                 if value:
                     self.send_header(key, value)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-            print(f"PROXY: {self.path} -> {response.status}; servers={len(ALLOWED_SERVERS)}")
+            print(f"PROXY: {self.path} -> {status}; servers={len(ALLOWED_SERVERS)}")
             return
 
         match = re.fullmatch(r"/__ookla/([^/]+)/([0-9]+)/(.+)", parsed.path)
