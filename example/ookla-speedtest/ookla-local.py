@@ -163,15 +163,17 @@ class Handler(SimpleHTTPRequestHandler):
                 method = event.get("method")
                 host = event.get("host")
                 path = event.get("path")
+                code = event.get("code")
                 if (
-                    kind not in {"xhr", "fetch"}
+                    kind not in {"xhr", "fetch", "ws", "wsopen", "wserr", "wsclose"}
                     or method not in {"GET", "POST", "HEAD", "OPTIONS"}
                     or not isinstance(host, str)
                     or not isinstance(path, str)
                     or len(host) > 255
+                    or (code is not None and (type(code) is not int or not 0 <= code <= 4999))
                     or path not in {
                         "/download", "/upload", "/upload-stats",
-                        "/getip", "/capabilities", "/ping",
+                        "/getip", "/capabilities", "/ping", "/ws",
                     }
                 ):
                     raise ValueError("invalid fields")
@@ -181,7 +183,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_response(204)
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            print(f"DIAG: {kind.upper()} {method} {host}{path}")
+            suffix = "" if code is None else f" code={code}"
+            print(f"DIAG: {kind.upper()} {method} {host}{path}{suffix}")
             return
 
         match = re.fullmatch(r"/__ookla/([^/]+)/([0-9]+)/upload", parsed.path)
