@@ -5,5 +5,11 @@
   "arrowParens": "avoid",
   "printWidth": 80,
   "sortPackageJson": false,
-  "ignorePatterns": ["example/", "**/*.md", "**/*.yml", "**/*.yaml"]
+  "ignorePatterns": [
+    "example/",
+    "reference/",
+    "**/*.md",
+    "**/*.yml",
+    "**/*.yaml"
+  ]
 }

@@ -1,0 +1,102 @@
+name: Validate Ookla Global Inventory
+
+on:
+  push:
+    branches:
+      - feature/ookla-inventory-ci
+    paths:
+      - "example/speed-test/collect-global-servers.py"
+      - "example/speed-test/ookla-global-servers.json"
+      - "example/speed-test/ookla-global-servers.csv"
+      - ".github/workflows/ookla-inventory.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "example/speed-test/collect-global-servers.py"
+      - "example/speed-test/ookla-global-servers.json"
+      - "example/speed-test/ookla-global-servers.csv"
+      - ".github/workflows/ookla-inventory.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check collector syntax
+        run: python -m py_compile example/speed-test/collect-global-servers.py
+
+      - name: Validate JSON and CSV inventory
+        working-directory: example/speed-test
+        run: |
+          python - <<'PY'
+          import csv
+          import json
+          from pathlib import Path
+
+          json_path = Path("ookla-global-servers.json")
+          csv_path = Path("ookla-global-servers.csv")
+
+          with json_path.open(encoding="utf-8") as file:
+              data = json.load(file)
+
+          required_metadata = {"source", "collection_date", "server_count", "servers"}
+          if not required_metadata.issubset(data):
+              raise SystemExit(f"Missing JSON metadata: {sorted(required_metadata - data.keys())}")
+
+          servers = data["servers"]
+          if not isinstance(servers, list):
+              raise SystemExit("JSON 'servers' must be a list")
+
+          if data["server_count"] != len(servers):
+              raise SystemExit(
+                  f"Metadata count mismatch: {data['server_count']} != {len(servers)}"
+              )
+
+          fields = ("id", "country", "city", "provider", "host", "source_url")
+          ids = []
+
+          for index, server in enumerate(servers, start=1):
+              missing = [field for field in fields if field not in server]
+              if missing:
+                  raise SystemExit(f"Record {index} missing fields: {missing}")
+
+              for field in ("id", "country", "provider", "host", "source_url"):
+                  if not str(server[field]).strip():
+                      raise SystemExit(f"Record {index} has empty required field: {field}")
+
+              ids.append(str(server["id"]))
+
+          if len(ids) != len(set(ids)):
+              raise SystemExit("Duplicate server IDs found in JSON")
+
+          with csv_path.open(encoding="utf-8-sig", newline="") as file:
+              reader = csv.DictReader(file)
+              if tuple(reader.fieldnames or ()) != fields:
+                  raise SystemExit(f"Unexpected CSV columns: {reader.fieldnames}")
+              rows = list(reader)
+
+          if len(rows) != len(servers):
+              raise SystemExit(f"JSON/CSV count mismatch: {len(servers)} != {len(rows)}")
+
+          for index, (server, row) in enumerate(zip(servers, rows), start=1):
+              for field in fields:
+                  if str(server[field]) != row[field]:
+                      raise SystemExit(
+                          f"JSON/CSV mismatch at record {index}, field '{field}'"
+                      )
+
+          print(f"PASS: {len(servers)} records")
+          print(f"PASS: {len(set(ids))} unique server IDs")
+          print("PASS: JSON metadata and CSV records match")
+          PY

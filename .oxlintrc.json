@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["example/"],
+  "ignorePatterns": ["example/", "reference/"],
   "plugins": ["typescript"],
   "categories": {
     "correctness": "error"
