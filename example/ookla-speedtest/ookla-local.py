@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import ipaddress
 import json
 import os
 import re
@@ -139,6 +140,22 @@ class Handler(SimpleHTTPRequestHandler):
         match = re.fullmatch(r"/__ookla/([^/]+)/([0-9]+)/(.+)", parsed.path)
         if match:
             host, port, endpoint = match.groups()
+            if endpoint == "getip":
+                visitor_ip = self.headers.get("CF-Connecting-IP", "").strip()
+                try:
+                    visitor_ip = str(ipaddress.ip_address(visitor_ip))
+                except ValueError:
+                    visitor_ip = ""
+                if visitor_ip:
+                    body = visitor_ip.encode("ascii")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/plain; charset=utf-8")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(body)
+                    print("PROXY: GET " + host + ":" + port + "/getip -> visitor IP")
+                    return
             if endpoint not in {
                 "download", "upload", "upload-stats",
                 "getip", "capabilities", "ping",
