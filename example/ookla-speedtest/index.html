@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080d1b">
+  <meta name="description" content="Ookla-powered internet speed test using a selected Speedtest server.">
+  <title>Speedtest</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="./" aria-label="Speedtest home">SPEED<span>TEST</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#test">Apps</a><a href="#test">Insights</a><a href="#test">Network</a><a href="#test">Developers</a><a href="#test">About</a>
+    </nav>
+    <button class="login" type="button">Log In</button>
+  </header>
+
+  <main id="test">
+    <div class="topline"><span>INTERNET SPEED TEST</span><span id="bridge-state" class="bridge-state"><i></i> Connecting to local Ookla bridge</span></div>
+    <section class="test-layout">
+      <div class="test-main">
+        <div class="tabs"><button class="tab active" type="button">SPEED</button><button class="tab" type="button" disabled>VIDEO</button></div>
+        <div class="gauge-area">
+          <div class="gauge" id="gauge">
+            <div class="gauge-inner">
+              <div class="gauge-caption" id="gauge-caption">YOUR SPEED</div>
+              <button id="go-button" type="button" aria-label="Start speed test">GO</button>
+              <div class="gauge-unit" id="gauge-unit">Mbps</div>
+            </div>
+          </div>
+          <div class="phase" id="phase">Ready to test your internet connection</div>
+        </div>
+        <div class="metrics">
+          <article class="metric ping"><div class="metric-label"><span class="metric-icon">⌁</span> PING <small>ms</small></div><strong id="ping-value">-</strong><div class="metric-sub">Latency</div></article>
+          <article class="metric download"><div class="metric-label"><span class="metric-icon">↓</span> DOWNLOAD <small>Mbps</small></div><strong id="download-value">-</strong><div class="metric-sub">Download speed</div></article>
+          <article class="metric upload"><div class="metric-label"><span class="metric-icon">↑</span> UPLOAD <small>Mbps</small></div><strong id="upload-value">-</strong><div class="metric-sub">Upload speed</div></article>
+        </div>
+        <div class="connection-row">
+          <div class="connection-block"><span class="eyebrow">YOUR CONNECTION</span><strong id="client-isp">Waiting for test</strong><span id="client-ip">IP address unavailable</span></div>
+          <div class="connection-block server-block"><span class="eyebrow">TEST SERVER</span><strong id="selected-server">Loading server inventory</strong><span id="selected-location">Choose a server</span></div>
+          <button id="change-server" class="change-server" type="button">Change Server <span>›</span></button>
+        </div>
+        <div class="test-footer"><span id="result-message">Select a server or use the default selection.</span><a id="result-link" href="#" target="_blank" rel="noopener" hidden>Share result</a></div>
+      </div>
+
+      <aside class="map-panel">
+        <div class="map-heading"><div><span class="eyebrow">SERVER NETWORK</span><h2>Test server location</h2></div><span id="server-count">Loading</span></div>
+        <div id="server-map" role="img" aria-label="Map showing available Speedtest servers"></div>
+        <div class="map-legend"><span><i class="dot selected"></i> Selected server</span><span><i class="dot server"></i> Available servers</span></div>
+        <div class="map-selected"><span class="eyebrow">SELECTED SERVER</span><strong id="map-server-name">Not selected</strong><span id="map-server-meta">Choose a server to see its location</span></div>
+        <button id="map-change-server" class="map-button" type="button">Change test server</button>
+      </aside>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="server-modal" hidden>
+    <section class="server-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <div class="dialog-head"><div><span class="eyebrow">SPEEDTEST SERVER NETWORK</span><h2 id="dialog-title">Select a test server</h2></div><button id="close-modal" class="close-modal" type="button" aria-label="Close">×</button></div>
+      <div class="server-tools">
+        <input id="server-search" type="search" placeholder="Search city, country, provider or server ID" autocomplete="off">
+        <select id="country-filter" aria-label="Filter by country"><option value="">All countries</option></select>
+      </div>
+      <div class="server-summary"><span id="match-count">Loading servers</span><span>Choose a server to run your test against</span></div>
+      <div class="server-list" id="server-list"><div class="empty-state">Loading server inventory…</div></div>
+    </section>
+  </div>
+
+  <footer><span>Measurements are performed by the official Ookla Speedtest CLI through the local bridge.</span><span>Independent Speedtest interface</span></footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="./app.js"></script>
+</body>
+</html>
