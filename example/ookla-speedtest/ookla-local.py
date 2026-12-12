@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import time
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -27,6 +28,8 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         try:
             parts = self.requestline.split()
+            if len(parts) >= 2 and urlsplit(parts[1]).path == "/__debug":
+                return
             if len(parts) >= 2:
                 safe_path = urlsplit(parts[1]).path
                 protocol = parts[2] if len(parts) > 2 else ""
@@ -165,12 +168,24 @@ class Handler(SimpleHTTPRequestHandler):
                 path = event.get("path")
                 code = event.get("code")
                 if (
-                    kind not in {"xhr", "fetch", "ws", "wsopen", "wserr", "wsclose"}
+                    kind not in {"xhr", "fetch", "ws", "wsopen", "wserr", "wsclose", "wscmd"}
                     or method not in {"GET", "POST", "HEAD", "OPTIONS"}
                     or not isinstance(host, str)
                     or not isinstance(path, str)
                     or len(host) > 255
                     or (code is not None and (type(code) is not int or not 0 <= code <= 4999))
+                    or any(
+                        value is not None and (
+                            type(value) not in (int, float) or not 0 <= value <= 1e11
+                        )
+                        for value in (event.get("id"), event.get("rx"), event.get("ms"))
+                    )
+                    or (
+                        event.get("cmd") is not None and (
+                            not isinstance(event.get("cmd"), str)
+                            or not re.fullmatch(r"[A-Z_,]{0,120}", event["cmd"])
+                        )
+                    )
                     or path not in {
                         "/download", "/upload", "/upload-stats",
                         "/getip", "/capabilities", "/ping", "/ws",
@@ -183,8 +198,14 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_response(204)
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            suffix = "" if code is None else f" code={code}"
-            print(f"DIAG: {kind.upper()} {method} {host}{path}{suffix}")
+            details = []
+            for key in ("id", "cmd", "rx", "ms"):
+                if key in event:
+                    details.append(f"{key}={event[key]}")
+            if code is not None:
+                details.append(f"code={code}")
+            suffix = "" if not details else " " + " ".join(details)
+            print(f"DIAG: {time.time():.3f} {kind.upper()} {method} {host}{path}{suffix}")
             return
 
         match = re.fullmatch(r"/__ookla/([^/]+)/([0-9]+)/upload", parsed.path)
