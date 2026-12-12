@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <title>Ookla Server Test</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,sans-serif;background:#111318;color:#f3f4f6}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#263044 0,transparent 55%),#111318}
+    main{width:min(920px,100%);margin:auto;padding:28px 18px 48px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #303541;padding-bottom:18px}
+    h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}.eyebrow{font-size:11px;color:#9ca3af;letter-spacing:1.5px;text-transform:uppercase}
+    .status{font-size:12px;color:#a3a3a3}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#737373;margin-right:7px}.dot.ok{background:#22c55e}.dot.bad{background:#ef4444}
+    .panel{background:#191d25;border:1px solid #303541;border-radius:14px;padding:18px;margin-top:18px}
+    label{display:block;font-size:12px;color:#aeb6c4;margin-bottom:8px}
+    input,select,button{font:inherit}input,select{width:100%;background:#10141b;color:#f3f4f6;border:1px solid #3b4351;border-radius:9px;padding:12px;outline:none}
+    input:focus,select:focus{border-color:#8b9bb7}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.meta{font-size:12px;color:#9ca3af;margin-top:9px;line-height:1.5}
+    button{border:0;border-radius:9px;padding:13px 18px;background:#e5e7eb;color:#111827;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.45;cursor:wait}.actions{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+    #message{font-size:12px;color:#aeb6c4}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .metric{background:#10141b;border:1px solid #2c3340;border-radius:10px;padding:15px}.metric small{display:block;color:#9ca3af;font-size:12px}.metric strong{display:block;font-size:clamp(22px,5vw,34px);margin-top:7px;font-weight:650}
+    .serverline{color:#b7c0ce;font-size:13px;line-height:1.6;margin-top:14px;overflow-wrap:anywhere}
+    a{color:#9dbbff}footer{font-size:11px;color:#747d8b;margin-top:24px;line-height:1.6}
+    @media(max-width:600px){main{padding:20px 14px 36px}.grid{grid-template-columns:1fr}.metrics{gap:7px}.metric{padding:11px}.metric strong{font-size:22px}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div><div class="eyebrow">Network measurement</div><h1>Ookla Server Test</h1></div>
+    <div class="status"><span id="dot" class="dot"></span><span id="bridgeStatus">Bridge offline</span></div>
+  </header>
+
+  <section class="panel">
+    <div class="grid">
+      <div>
+        <label for="search">Find server</label>
+        <input id="search" type="search" placeholder="Country, city, provider or server ID">
+      </div>
+      <div>
+        <label for="country">Country</label>
+        <select id="country"><option value="">All countries</option></select>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <label for="server">Selected server</label>
+      <select id="server" size="1"><option>Loading server inventory...</option></select>
+      <div id="inventoryMeta" class="meta">Loading inventory...</div>
+    </div>
+    <div class="actions">
+      <button id="run" disabled>Start Ookla test</button>
+      <span id="message">Loading inventory...</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="metrics">
+      <div class="metric"><small>Download</small><strong id="download">-</strong></div>
+      <div class="metric"><small>Upload</small><strong id="upload">-</strong></div>
+      <div class="metric"><small>Latency</small><strong id="latency">-</strong></div>
+    </div>
+    <div class="serverline" id="details">Choose a server and start a test. Results are measured by the local Ookla CLI bridge.</div>
+  </section>
+  <footer>Measurements run from the device hosting the local bridge. Cloudflare measurement mode remains separate and unchanged.</footer>
+</main>
+<script>
+(() => {
+  const API = "http://127.0.0.1:8765";
+  const $ = id => document.getElementById(id);
+  let servers = [];
+  let visible = [];
+
+  function setBridge(ok, text) {
+    $("dot").className = "dot " + (ok ? "ok" : "bad");
+    $("bridgeStatus").textContent = text;
+  }
+  async function checkBridge() {
+    try {
+      const response = await fetch(API + "/health");
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      setBridge(true, "Bridge online");
+      return true;
+    } catch {
+      setBridge(false, "Bridge offline");
+      return false;
+    }
+  }
+  function renderServers() {
+    const query = $("search").value.trim().toLowerCase();
+    const country = $("country").value;
+    visible = servers.filter(s => (!country || s.country === country) &&
+      (!query || [s.id,s.country,s.city,s.provider,s.host].some(v => String(v || "").toLowerCase().includes(query))));
+    const select = $("server");
+    select.replaceChildren();
+    visible.slice(0, 500).forEach((s, i) => {
+      const option = document.createElement("option");
+      option.value = String(i);
+      option.textContent = s.country + " · " + s.city + " · " + s.provider + " (ID " + s.id + ")";
+      select.append(option);
+    });
+    $("inventoryMeta").textContent = visible.length.toLocaleString() + " matching servers · showing up to 500";
+    $("run").disabled = visible.length === 0;
+    if (!visible.length) {
+      const option = document.createElement("option");
+      option.textContent = "No matching servers";
+      select.append(option);
+    }
+  }
+  function selectedServer() {
+    return visible[Number($("server").value)] || null;
+  }
+  function mbps(bytesPerSecond) {
+    return (Number(bytesPerSecond) * 8 / 1000000).toFixed(2) + " Mbps";
+  }
+  async function loadInventory() {
+    try {
+      const response = await fetch("./ookla-global-servers.json");
+      if (!response.ok) throw new Error("Inventory HTTP " + response.status);
+      const data = await response.json();
+      servers = data.servers || [];
+      const countries = [...new Set(servers.map(s => s.country).filter(Boolean))].sort();
+      countries.forEach(name => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        $("country").append(option);
+      });
+      $("inventoryMeta").textContent = servers.length.toLocaleString() + " servers loaded";
+      $("search").addEventListener("input", renderServers);
+      $("country").addEventListener("change", renderServers);
+      renderServers();
+      const defaultIndex = visible.findIndex(s => String(s.id) === "34625");
+      if (defaultIndex >= 0) $("server").value = String(defaultIndex);
+      $("message").textContent = "Select a server to begin.";
+    } catch (error) {
+      $("inventoryMeta").textContent = error.message;
+      $("message").textContent = "Could not load server inventory.";
+    }
+  }
+  async function runTest() {
+    const server = selectedServer();
+    if (!server) return;
+    $("run").disabled = true;
+    $("message").textContent = "Running test against " + server.city + ", " + server.country + "...";
+    try {
+      const response = await fetch(API + "/run", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({server_id:Number(server.id)})
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Test failed");
+      $("download").textContent = mbps(data.download.bandwidth);
+      $("upload").textContent = mbps(data.upload.bandwidth);
+      $("latency").textContent = Number(data.ping.latency).toFixed(2) + " ms";
+      $("details").innerHTML = "";
+      const info = document.createElement("div");
+      info.textContent = data.server.name + " · " + data.server.location + ", " + data.server.country + " · ID " + data.server.id + " · ISP " + data.isp;
+      $("details").append(info);
+      if (data.result && data.result.url) {
+        const link = document.createElement("a");
+        link.href = data.result.url;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "Open Ookla result";
+        $("details").append(document.createTextNode(" · "), link);
+      }
+      $("message").textContent = "Test completed.";
+    } catch (error) {
+      $("message").textContent = error.message;
+    } finally {
+      $("run").disabled = visible.length === 0;
+    }
+  }
+  $("run").addEventListener("click", runTest);
+  checkBridge();
+  loadInventory();
+})();
+</script>
+</body>
+</html>
