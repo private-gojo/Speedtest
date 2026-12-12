@@ -57,10 +57,13 @@
 (function () {
   var Native = window.WebSocket;
   if (!Native || !window.Proxy || !navigator.sendBeacon) return;
-  function tell(kind, url, code) {
+  var nextId = 0;
+  function tell(kind, url, data) {
     var event = {kind: kind, method: "GET", host: url.hostname, path: url.pathname};
-    if (code !== undefined) event.code = code;
-    navigator.sendBeacon("/__debug", new Blob([JSON.stringify(event)], {type: "text/plain"}));
+    if (data) Object.keys(data).forEach(function (key) { event[key] = data[key]; });
+    try {
+      navigator.sendBeacon("/__debug", new Blob([JSON.stringify(event)], {type: "text/plain"}));
+    } catch (e) {}
   }
   window.WebSocket = new Proxy(Native, {
     construct: function (Target, args) {
@@ -68,10 +71,40 @@
       try {
         var url = new URL(args[0]);
         if (url.pathname === "/ws") {
-          tell("ws", url);
-          sock.addEventListener("open", function () { tell("wsopen", url); });
-          sock.addEventListener("error", function () { tell("wserr", url); });
-          sock.addEventListener("close", function (e) { tell("wsclose", url, e.code); });
+          var id = ++nextId;
+          var started = performance.now();
+          var commands = [];
+          var received = 0;
+          tell("ws", url, {id: id});
+          var originalSend = sock.send;
+          sock.send = function (data) {
+            if (typeof data === "string") {
+              var match = data.match(/^\\s*([A-Z_]+)/);
+              if (match && commands.indexOf(match[1]) === -1) commands.push(match[1]);
+            }
+            return originalSend.apply(this, arguments);
+          };
+          sock.addEventListener("open", function () {
+            tell("wsopen", url, {id: id});
+          });
+          sock.addEventListener("message", function (event) {
+            var data = event.data;
+            if (typeof data === "string") received += data.length;
+            else if (data && typeof data.byteLength === "number") received += data.byteLength;
+            else if (data && typeof data.size === "number") received += data.size;
+          });
+          sock.addEventListener("error", function () {
+            tell("wserr", url, {id: id});
+          });
+          sock.addEventListener("close", function (event) {
+            tell("wsclose", url, {
+              id: id,
+              code: event.code,
+              rx: received,
+              ms: Math.round(performance.now() - started),
+              cmd: commands.join(",") || "NONE"
+            });
+          });
         }
       } catch (e) {}
       return sock;
