@@ -4,7 +4,7 @@ import os
 import re
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 UPSTREAM = "https://www.speedtest.net"
@@ -92,7 +92,8 @@ class Handler(SimpleHTTPRequestHandler):
             except HTTPError as exc:
                 response = exc
             body = response.read()
-            if response.status == 200:
+            status = getattr(response, "status", getattr(response, "code", 502))
+            if status == 200:
                 try:
                     data = json.loads(body)
                     servers = set()
@@ -110,9 +111,8 @@ class Handler(SimpleHTTPRequestHandler):
                 except (ValueError, TypeError, AttributeError):
                     pass
 
-            status = getattr(response, "status", getattr(response, "code", 502))
             self.send_response(status)
-            for key in ("Content-Type", "Cache-Control", "X-CORS-Token"): 
+            for key in ("Content-Type", "Cache-Control", "X-CORS-Token"):
                 value = response.headers.get(key)
                 if value:
                     self.send_header(key, value)
