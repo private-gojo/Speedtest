@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+import json
+import os
+import re
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, urlsplit
+from urllib.request import Request, urlopen
+
+UPSTREAM = "https://www.speedtest.net"
+UA = (
+    "Mozilla/5.0 (Linux; Android 14; Mobile) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Mobile Safari/537.36"
+)
+ALLOWED_SERVERS = set()
+ROOT = os.path.join(
+    os.path.expanduser("~"),
+    "Speedtest-upload/example/ookla-speedtest/reference",
+)
+CHUNK_SIZE = 64 * 1024
+
+
+class Handler(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def _send_upstream(self, host, port, method, path, body=None):
+        if (host, port) not in ALLOWED_SERVERS:
+            self.send_error(403, "Unknown Ookla test server")
+            return
+
+        target = f"https://{host}:{port}{path}"
+        headers = {
+            "User-Agent": UA,
+            "Origin": "https://www.speedtest.net",
+            "Referer": "https://www.speedtest.net/",
+        }
+        if method == "POST":
+            headers["Content-Type"] = "application/octet-stream"
+
+        req = Request(target, data=body, headers=headers, method=method)
+        try:
+            response = urlopen(req, timeout=90)
+        except HTTPError as exc:
+            response = exc
+        except (URLError, TimeoutError, OSError) as exc:
+            self.send_error(502, f"Ookla upstream error: {exc}")
+            return
+
+        self.send_response(response.status)
+        for key in (
+            "Content-Type",
+            "Content-Length",
+            "Cache-Control",
+            "Accept-Ranges",
+            "Content-Encoding",
+        ):
+            value = response.headers.get(key)
+            if value:
+                self.send_header(key, value)
+        if not response.headers.get("Content-Length"):
+            self.send_header("Connection", "close")
+            self.close_connection = True
+        self.end_headers()
+
+        try:
+            while True:
+                chunk = response.read(CHUNK_SIZE)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        finally:
+            response.close()
+
+        print(f"PROXY: {method} {host}:{port}{path} -> {response.status}")
+
+    def do_GET(self):
+        parsed = urlsplit(self.path)
+
+        if parsed.path == "/api/js/config-sdk":
+            req = Request(
+                UPSTREAM + self.path,
+                headers={"User-Agent": UA},
+            )
+            try:
+                response = urlopen(req, timeout=20)
+            except HTTPError as exc:
+                response = exc
+            body = response.read()
+            if response.status == 200:
+                try:
+                    data = json.loads(body)
+                    servers = set()
+                    for server in data.get("servers", []):
+                        host = server.get("hostname") or server.get("host")
+                        port = server.get("port", 8080)
+                        if host and ":" in str(host):
+                            host, embedded_port = str(host).rsplit(":", 1)
+                            if str(port) == "8080":
+                                port = embedded_port
+                        if host and str(port).isdigit():
+                            servers.add((str(host), int(port)))
+                    ALLOWED_SERVERS.clear()
+                    ALLOWED_SERVERS.update(servers)
+                except (ValueError, TypeError, AttributeError):
+                    pass
+
+            self.send_response(response.status)
+            for key in ("Content-Type", "Cache-Control", "X-CORS-Token"):
+                value = response.headers.get(key)
+                if value:
+                    self.send_header(key, value)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            print(f"PROXY: {self.path} -> {response.status}; servers={len(ALLOWED_SERVERS)}")
+            return
+
+        match = re.fullmatch(r"/__ookla/([^/]+)/([0-9]+)/(.+)", parsed.path)
+        if match:
+            host, port, endpoint = match.groups()
+            if endpoint not in {
+                "download", "upload", "upload-stats",
+                "getip", "capabilities", "ping",
+            }:
+                self.send_error(404)
+                return
+            self._send_upstream(
+                host, int(port), "GET",
+                "/" + endpoint + (("?" + parsed.query) if parsed.query else ""),
+            )
+            return
+
+        super().do_GET()
+
+    def do_POST(self):
+        parsed = urlsplit(self.path)
+        match = re.fullmatch(r"/__ookla/([^/]+)/([0-9]+)/upload", parsed.path)
+        if not match:
+            self.send_error(404)
+            return
+
+        host, port = match.groups()
+        length = int(self.headers.get("Content-Length", "0"))
+        if length <= 0 or length > 2 * 1024 * 1024:
+            self.send_error(400, "Invalid upload body length")
+            return
+
+        body = self.rfile.read(length)
+        if len(body) != length:
+            self.send_error(400, "Incomplete upload body")
+            return
+
+        self._send_upstream(
+            host, int(port), "POST",
+            "/upload" + (("?" + parsed.query) if parsed.query else ""),
+            body,
+        )
+
+
+if __name__ == "__main__":
+    os.chdir(ROOT)
+    print("Ookla local preview: http://127.0.0.1:8000/")
+    ThreadingHTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
