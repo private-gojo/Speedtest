@@ -770,7 +770,7 @@ about_speedtest_2: >-
 about_speedtest_3: >-
   Speedtest is available for
   <a target="_blank" href="https://itunes.apple.com/app/speedtest-net-mobile-speed/id300704847?mt=8" title="Opens in new tab" rel="noopener noreferrer">iOS</a>,
-  <a target="_blank" href="https://play.google.com/store/apps/details?id=org.zwanoo.android.speedtest&referrer=utm_source%3Dstnet%26utm_medium%3Dmobile%26utm_campaign%3Dstnet" title="Opens in new tab" rel="noopener noreferrer">Android</a>,
+  Android,
   <a target="_blank" href="https://itunes.apple.com/us/app/speedtest-by-ookla/id1153157709?mt=12" title="Opens in new tab" rel="noopener noreferrer">macOS</a>,
   <a target="_blank" href="https://www.microsoft.com/en-us/store/p/speedtest-by-ookla/9nblggh4z1jc" title="Opens in new tab" rel="noopener noreferrer">Windows</a>,
   and <a target="_blank" href="https://itunes.apple.com/app/speedtest-net-mobile-speed/id300704847?mt=8" title="Opens in new tab" rel="noopener noreferrer">Apple TV</a>.

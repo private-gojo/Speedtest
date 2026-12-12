@@ -419,7 +419,7 @@ accessibility_modal:
 'try our mobile apps (iOS)': >-
   Alternatively, check out our free <a href="itms-apps://itunes.apple.com/app/apple-store/id300704847">Speedtest for Mobile</a> apps for more reliable testing.
 'try our mobile apps (AndroidOS)': >-
-  Alternatively, check out our free <a href="https://play.google.com/store/apps/details?id=org.zwanoo.android.speedtest">Speedtest for Mobile</a> apps for more reliable testing.
+  Alternatively, check out our free Speedtest for Mobile apps for more reliable testing.
 'try our mobile apps (generic)': >-
   Alternatively, check out our free <a href="/apps/mobile">Speedtest for Mobile</a> apps for more reliable testing.
 'The email and password you entered did not match our records. Please try again or sign up.': >-
