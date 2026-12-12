@@ -42,6 +42,7 @@ jobs:
 
       - name: Run Bonk
         uses: ask-bonk/ask-bonk/github@main
+        continue-on-error: true
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_AI_GATEWAY_ACCOUNT_ID }}
           CLOUDFLARE_GATEWAY_ID: ${{ secrets.CF_AI_GATEWAY_NAME }}
