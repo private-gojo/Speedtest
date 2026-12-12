@@ -5,19 +5,52 @@
     <script>
 (function () {
   var originalOpen = XMLHttpRequest.prototype.open;
+  var originalFetch = window.fetch;
   var testPaths = ["/download", "/upload", "/upload-stats", "/getip", "/capabilities", "/ping"];
+
+  function report(kind, method, url) {
+    try {
+      var event = {
+        kind: kind,
+        method: String(method || "GET").toUpperCase(),
+        host: url.hostname,
+        path: url.pathname
+      };
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon("/__debug", new Blob([JSON.stringify(event)], {type: "text/plain"}));
+      }
+    } catch (e) {}
+  }
+
   XMLHttpRequest.prototype.open = function (method, requestUrl) {
     try {
       var url = new URL(requestUrl, window.location.href);
-      if (testPaths.indexOf(url.pathname) !== -1 && url.hostname !== window.location.hostname) {
-        var port = url.port || "8080";
-        var routed = window.location.origin + "/__ookla/" +
-          encodeURIComponent(url.hostname) + "/" + port + url.pathname + url.search;
-        arguments[1] = routed;
+      if (testPaths.indexOf(url.pathname) !== -1) {
+        report("xhr", method, url);
+        if (url.hostname !== window.location.hostname) {
+          var port = url.port || "8080";
+          var routed = window.location.origin + "/__ookla/" +
+            encodeURIComponent(url.hostname) + "/" + port + url.pathname + url.search;
+          arguments[1] = routed;
+        }
       }
     } catch (e) {}
     return originalOpen.apply(this, arguments);
   };
+
+  if (typeof originalFetch === "function") {
+    window.fetch = function (input, init) {
+      try {
+        var requestUrl = typeof input === "string" || input instanceof URL ? input : input.url;
+        var url = new URL(requestUrl, window.location.href);
+        if (testPaths.indexOf(url.pathname) !== -1) {
+          var method = (init && init.method) || (input && input.method) || "GET";
+          report("fetch", method, url);
+        }
+      } catch (e) {}
+      return originalFetch.apply(this, arguments);
+    };
+  }
 })();
 </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
