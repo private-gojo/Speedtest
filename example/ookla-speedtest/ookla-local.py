@@ -24,6 +24,17 @@ CHUNK_SIZE = 64 * 1024
 class Handler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
+    def log_message(self, format, *args):
+        try:
+            parts = self.requestline.split()
+            if len(parts) >= 2:
+                safe_path = urlsplit(parts[1]).path
+                protocol = parts[2] if len(parts) > 2 else ""
+                status = args[0] if args else ""
+                print(f'{self.address_string()} - - "{parts[0]} {safe_path} {protocol}" {status}')
+        except (IndexError, TypeError):
+            pass
+
     def _send_upstream(self, host, port, method, path, body=None):
         if (host, port) not in ALLOWED_SERVERS:
             self.send_error(403, "Unknown Ookla test server")
@@ -77,7 +88,7 @@ class Handler(SimpleHTTPRequestHandler):
         finally:
             response.close()
 
-        print(f"PROXY: {method} {host}:{port}{path} -> {status}")
+        print(f"PROXY: {method} {host}:{port}{urlsplit(path).path} -> {status}")
 
     def do_GET(self):
         parsed = urlsplit(self.path)
