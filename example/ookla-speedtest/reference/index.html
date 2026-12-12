@@ -122,7 +122,25 @@
         this.rel = 'stylesheet';
       "
     />
-    <script type="module" crossorigin src="https://r.cdnst.net/assets/index-DVm3BB-H.js"></script>
+    <script>
+(function () {
+  var originalOpen = XMLHttpRequest.prototype.open;
+  var testPaths = ["/download", "/upload", "/upload-stats", "/getip", "/capabilities", "/ping"];
+  XMLHttpRequest.prototype.open = function (method, requestUrl) {
+    try {
+      var url = new URL(requestUrl, window.location.href);
+      if (testPaths.indexOf(url.pathname) !== -1 && url.hostname !== window.location.hostname) {
+        var port = url.port || "8080";
+        var routed = window.location.origin + "/__ookla/" +
+          encodeURIComponent(url.hostname) + "/" + port + url.pathname + url.search;
+        arguments[1] = routed;
+      }
+    } catch (e) {}
+    return originalOpen.apply(this, arguments);
+  };
+})();
+</script>
+<script type="module" crossorigin src="https://r.cdnst.net/assets/index-DVm3BB-H.js"></script>
     <link rel="stylesheet" crossorigin href="https://r.cdnst.net/assets/index-CGcQ5iS2.css">
   <link rel="modulepreload" crossorigin href="https://r.cdnst.net/assets/en-DiRSS8GT.js" /><style data-emotion="css-global 1qb6g">html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;box-sizing:border-box;-webkit-text-size-adjust:100%;}*,*::before,*::after{box-sizing:inherit;}strong,b{font-weight:700;}body{margin:0;color:var(--mui-palette-text-primary);font-family:Montserrat,Montserrat-Fixed,Avenir,Avenir Next LT Pro,Corbel,URW Gothic,source-sans-pro,sans-serif;font-weight:400;font-size:16px;line-height:1.5;background-color:var(--mui-palette-background-default);}@media print{body{background-color:var(--mui-palette-common-white);}}body::backdrop{background-color:var(--mui-palette-background-default);}html:({ theme: theme2 }) =>({
           backgroundColor: theme2.vars?.palette.background.default
